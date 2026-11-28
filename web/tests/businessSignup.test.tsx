@@ -25,7 +25,7 @@ vi.mock('@svtrip/core/taxonomy/useTaxonomy', () => ({
   invalidateTaxonomy: () => {},
 }));
 vi.mock('../src/business/LocationPicker', () => ({
-  DEFAULT_CENTER: { lat: 13.6962, lng: -89.2015 },
+  DEFAULT_CENTER: { lat: 13.7048, lng: -89.2415 },
   LocationPicker: ({ onChange }: { onChange: (n: { lat: string; lng: string }) => void }) => (
     <button type="button" onClick={() => onChange({ lat: '13.67', lng: '-89.28' })}>
       PLACE_PIN
@@ -421,8 +421,8 @@ describe('Step 2', () => {
     });
     expect(repo.submitBusinessSignup).toHaveBeenCalledTimes(1);
     const sent = repo.submitBusinessSignup.mock.calls[0][0] as { location: { lat: number; lng: number } };
-    expect(sent.location.lat).toBeCloseTo(13.6962, 4);
-    expect(sent.location.lng).toBeCloseTo(-89.2015, 4);
+    expect(sent.location.lat).toBeCloseTo(13.7048, 4);
+    expect(sent.location.lng).toBeCloseTo(-89.2415, 4);
     expect(screen.queryByTestId('error-location')).toBeNull();
   });
 

@@ -23,15 +23,15 @@ import { useTranslation } from 'react-i18next';
 import { Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { isValidLat, isValidLng } from '@svtrip/shared';
+import { DEFAULT_MAP_CENTER, mapPoint } from '@svtrip/shared';
 import { postJson } from '@svtrip/core/apiClient';
 import { Button, Field, TextInput } from '../components/ui';
 
 // Module scope, once, before any Map is constructed.
 setWorkerUrl(maplibreWorkerUrl);
 
-/** Where the map opens before a business has a location of its own. */
-export const DEFAULT_CENTER = { lat: 13.6962, lng: -89.2015 };
+/** Where the map opens before a business has a location of its own (Colonia Escalón — see shared). */
+export const DEFAULT_CENTER = DEFAULT_MAP_CENTER;
 
 const STYLE_URL =
   (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
@@ -62,8 +62,7 @@ export function LocationPicker({
   const [searching, setSearching] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
 
-  const hasPoint = isValidLat(Number(lat)) && isValidLng(Number(lng));
-  const point = hasPoint ? { lat: Number(lat), lng: Number(lng) } : DEFAULT_CENTER;
+  const { own: hasPoint, ...point } = mapPoint(lat, lng);
 
   // Set up once; the marker moves imperatively afterwards so a React re-render
   // never tears down and rebuilds the map.

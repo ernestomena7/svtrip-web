@@ -36,7 +36,7 @@ import {
 } from '@svtrip/shared';
 import { useAuth } from '@svtrip/core/auth/AuthProvider';
 import { createListing, updateListing, type ListingInput } from '@svtrip/core/repos/listingsRepo';
-import { canManageAnotherPlace } from '@svtrip/shared';
+import { DEFAULT_MAP_CENTER, canManageAnotherPlace } from '@svtrip/shared';
 import { useEntitlements } from '@svtrip/core/repos/useEntitlements';
 import { TaxonomyGlyph } from '@svtrip/core/TaxonomyGlyph';
 import { useMergedTaxonomy, useScopedServices } from '@svtrip/core/taxonomy/useTaxonomy';
@@ -68,8 +68,10 @@ export function ListingForm({
   const [descriptionI18n, setDescriptionI18n] = useState(() =>
     fromLegacy(legacyDescription, existing?.descriptionI18n),
   );
-  const [lat, setLat] = useState(existing ? String(existing.lat) : '');
-  const [lng, setLng] = useState(existing ? String(existing.lng) : '');
+  // A NEW business starts with its pin on the default centre (Colonia Escalón), like the registration page
+  // does — an empty field opened the map on 0,0, in the sea. Moving the pin is still the merchant's job.
+  const [lat, setLat] = useState(existing ? String(existing.lat) : String(DEFAULT_MAP_CENTER.lat));
+  const [lng, setLng] = useState(existing ? String(existing.lng) : String(DEFAULT_MAP_CENTER.lng));
   const [hours, setHours] = useState(existing?.openingHours ?? defaultOpeningHours());
   // Absent means OFF (FR-001). Held here so the switch and the hours editor
   // above it agree without a reload.

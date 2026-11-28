@@ -45,3 +45,23 @@ export function isLatInput(v: string): boolean {
 export function isLngInput(v: string): boolean {
   return v.trim() !== '' && isValidLng(Number(v));
 }
+
+/**
+ * Where a map opens before a business has a location of its own: Colonia Escalón, San Salvador — the
+ * geocoder's own point for it (2026-11-28), and where most of the first merchants are. One constant for
+ * every picker and form, so the four places that used to carry their own copy cannot drift apart.
+ */
+export const DEFAULT_MAP_CENTER = { lat: 13.7048, lng: -89.2415 } as const;
+
+/**
+ * The point a location picker should show for what a form currently holds.
+ *
+ * `own` is true only when BOTH fields hold a real number. A blank, half-filled or non-numeric field is not
+ * a location: it opens on the default centre. The desktop picker used `isValidLat(Number(lat))` here, and
+ * `Number('')` is 0 — so a new business opened on 0,0, the Gulf of Guinea, with a marker in the sea. The
+ * header of this file warned about exactly that; this is the one place the warning is now enforced for maps.
+ */
+export function mapPoint(lat: string, lng: string): { lat: number; lng: number; own: boolean } {
+  if (isLatInput(lat) && isLngInput(lng)) return { lat: Number(lat), lng: Number(lng), own: true };
+  return { ...DEFAULT_MAP_CENTER, own: false };
+}
