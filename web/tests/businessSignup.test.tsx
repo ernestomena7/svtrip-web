@@ -4,6 +4,7 @@
 // exists for (research R1a) lives in their order: an account exists the instant Step 1 signs up, and a
 // screen registered "in both route trees" still sits below the profile and mood gates. Only the network,
 // the map, the uploader and the taxonomy fetch are stubbed.
+import { BIRTH, chooseBirthDate } from './birthHelpers';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import i18n from '@svtrip/core/i18n';
@@ -257,12 +258,12 @@ describe('Step 1 is ONE screen (the reported bug)', () => {
     renderAt('/negocios/registro');
     await screen.findByText('Paso 1 de 2');
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@test.com' } });
-    const pw = screen.getAllByLabelText(/contraseña/i);
-    fireEvent.change(pw[0], { target: { value: 'password-123' } });
-    fireEvent.change(pw[1], { target: { value: 'password-123' } });
+    // exact labels: the eye buttons are named "Mostrar contraseña", which /contraseña/i would also match
+    fireEvent.change(screen.getByLabelText('Contraseña', { exact: true }), { target: { value: 'password-123' } });
+    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: 'password-123' } });
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Ana' } });
     fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'López' } });
-    fireEvent.change(screen.getByLabelText('Edad'), { target: { value: '34' } });
+    chooseBirthDate(BIRTH.day, BIRTH.month, BIRTH.year);
     fireEvent.click(screen.getByRole('button', { name: 'Femenino' }));
     fireEvent.click(screen.getByTestId('signup-terms'));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -480,12 +481,12 @@ describe('US2 — coming back without losing my place (T034, T036)', () => {
   const fillStep1 = async () => {
     await screen.findByText('Paso 1 de 2');
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@test.com' } });
-    const pw = screen.getAllByLabelText(/contraseña/i);
-    fireEvent.change(pw[0], { target: { value: 'password-123' } });
-    fireEvent.change(pw[1], { target: { value: 'password-123' } });
+    // exact labels: the eye buttons are named "Mostrar contraseña", which /contraseña/i would also match
+    fireEvent.change(screen.getByLabelText('Contraseña', { exact: true }), { target: { value: 'password-123' } });
+    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: 'password-123' } });
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Ana' } });
     fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'López' } });
-    fireEvent.change(screen.getByLabelText('Edad'), { target: { value: '34' } });
+    chooseBirthDate(BIRTH.day, BIRTH.month, BIRTH.year);
     fireEvent.click(screen.getByRole('button', { name: 'Femenino' }));
     fireEvent.click(screen.getByTestId('signup-terms'));
   };

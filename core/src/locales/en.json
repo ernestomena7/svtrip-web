@@ -25,6 +25,17 @@
     "emailPlaceholder": "you@example.com",
     "password": "Password",
     "passwordHint": "At least {{count}} characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "rules": {
+      "minLength": "{{count}} or more characters",
+      "met": "met",
+      "notMet": "not met"
+    },
+    "passwordMatch": {
+      "matches": "Passwords match.",
+      "differs": "Passwords don't match."
+    },
     "or": "or",
     "signInWithEmail": "Sign in with email",
     "backToSignIn": "Back",
@@ -68,6 +79,9 @@
       "invalidCredentials": "Incorrect email or password.",
       "registrationFailed": "We couldn't create an account with that email. If you already have one, sign in.",
       "weakPassword": "Password must be at least 8 characters.",
+      "passwordTooShort": "Password must be at least {{count}} characters.",
+      "passwordTooLong": "That password is too long (maximum {{max}} characters).",
+      "passwordPwned": "That password has appeared in known data breaches. Choose a different one.",
       "invalidEmail": "That email doesn't look valid.",
       "resetLinkExpired": "That link expired. Request a new one.",
       "resetLinkInvalid": "That link isn't valid or was already used. Request a new one.",
@@ -812,7 +826,13 @@
     "firstName": "First name",
     "lastName": "Last name",
     "gender": "Gender",
-    "age": "Age",
+    "birthDate": {
+      "legend": "Date of birth",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "legacyAge": "Your current age is {{age}}. Add your date of birth."
+    },
     "country": "Country of residence",
     "maritalStatus": "Marital status",
     "genderOption": {
@@ -839,8 +859,9 @@
     "errors": {
       "required": "Please fill this in.",
       "passwordMismatch": "The passwords do not match.",
-      "ageRange": "Enter an age between {{min}} and {{max}}.",
-      "ageDigits": "Age only accepts numbers."
+      "birthDateIncomplete": "Choose the day, month and year.",
+      "birthDateInvalid": "Choose a valid date of birth.",
+      "birthDateUnder": "You must be {{min}} or older."
     }
   },
   "pricing": {

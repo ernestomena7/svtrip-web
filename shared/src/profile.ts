@@ -8,6 +8,12 @@
 // Lives in `shared/` rather than `core/`: it is plain data and plain functions
 // with no React and no Firebase SDK, and the BFF may want the same answers.
 import type { UserProfile } from './types.js';
+import { MAX_AGE, MIN_AGE, isValidBirthDate, localTodayIso } from './birthDate.js';
+
+// The bounds live in `birthDate.ts` (feature 026: the date rules need them and this file needs the date
+// rules, so the constants sit in the module with no dependency on the other). Re-exported, so everything
+// that imported them from here keeps working.
+export { MAX_AGE, MIN_AGE };
 
 /** Exactly the two options the product owner specified. */
 export const GENDERS = ['masculine', 'feminine'] as const;
@@ -35,13 +41,6 @@ export const PROFILE_VERSION = 11;
 export function predatesProfileFields(profile: Pick<UserProfile, 'profileVersion'>): boolean {
   return profile.profileVersion === undefined;
 }
-
-/** Age bounds. 120 is above the verified maximum human lifespan, so it rejects
- *  typos without rejecting anyone real. 13 is a product default for
- *  self-registration — NOT a compliance position; if this product ever needs one
- *  legally, that is a separate decision with different inputs. */
-export const MIN_AGE = 13;
-export const MAX_AGE = 120;
 
 /**
  * Where a traveler is, until they say otherwise.
@@ -78,12 +77,17 @@ export const COUNTRY_CODES: readonly string[] = [
   'UA','UG','UM','US','UY','UZ','VA','VC','VE','VG','VI','VN','VU','WF','WS','YE','YT','ZA','ZM','ZW',
 ];
 
-/** The fields a complete profile must carry. Marital status is deliberately absent. */
-export type RequiredProfileField = 'firstName' | 'lastName' | 'gender' | 'age' | 'countryCode';
+/**
+ * The fields a complete profile must carry. Marital status is deliberately absent.
+ *
+ * Feature 026: `age` became `birthDate` — a date of birth replaces the age box. A profile is complete with
+ * a date of birth OR, for an account that predates it, an age (see `missingProfileFields`).
+ */
+export type RequiredProfileField = 'firstName' | 'lastName' | 'gender' | 'birthDate' | 'countryCode';
 
 /** Just the parts of a profile these rules look at. */
 export type ProfileFields = Partial<
-  Pick<UserProfile, 'firstName' | 'lastName' | 'gender' | 'age' | 'countryCode' | 'maritalStatus'>
+  Pick<UserProfile, 'firstName' | 'lastName' | 'gender' | 'age' | 'birthDate' | 'countryCode' | 'maritalStatus'>
 >;
 
 /**
@@ -104,7 +108,13 @@ export function missingProfileFields(profile: ProfileFields): RequiredProfileFie
   if (!profile.firstName?.trim()) missing.push('firstName');
   if (!profile.lastName?.trim()) missing.push('lastName');
   if (!profile.gender) missing.push('gender');
-  if (profile.age === undefined || profile.age === null) missing.push('age');
+  // A date of birth OR an age (feature 026, R4). Accounts created between 011 and 026 are stamped, hold an
+  // age and no date: a rule that asked for the date alone would send every one of them to the completion
+  // screen on its next render — the failure 020 recorded for `phone`. `0` is PROVIDED (invalid, not
+  // missing), as it always was.
+  const hasDate = typeof profile.birthDate === 'string' && profile.birthDate !== '';
+  const hasAge = profile.age !== undefined && profile.age !== null;
+  if (!hasDate && !hasAge) missing.push('birthDate');
   if (!profile.countryCode) missing.push('countryCode');
   return missing;
 }
@@ -114,7 +124,8 @@ export function isProfileComplete(profile: ProfileFields): boolean {
   return missingProfileFields(profile).length === 0;
 }
 
-export type ProfileFieldError = RequiredProfileField | 'maritalStatus';
+// `age` stays an error name: an account that still carries one is validated like anyone else.
+export type ProfileFieldError = RequiredProfileField | 'maritalStatus' | 'age';
 
 /**
  * Whether the values PRESENT are acceptable — LAYER TWO.
@@ -131,7 +142,7 @@ export type ProfileFieldError = RequiredProfileField | 'maritalStatus';
  *
  * Absent values are NOT reported here. Absence is layer one's question.
  */
-export function validateProfileFields(profile: ProfileFields): ProfileFieldError[] {
+export function validateProfileFields(profile: ProfileFields, todayIso: string = localTodayIso()): ProfileFieldError[] {
   const invalid: ProfileFieldError[] = [];
 
   if (profile.firstName !== undefined && !profile.firstName.trim()) invalid.push('firstName');
@@ -141,6 +152,12 @@ export function validateProfileFields(profile: ProfileFields): ProfileFieldError
   }
   if (profile.age !== undefined && profile.age !== null && !isValidAge(profile.age)) {
     invalid.push('age');
+  }
+  // A date that is PRESENT must be a real calendar date, not in the future, for a person of 13 to 120 on
+  // `todayIso` (the person's own day). Absence is layer one's question; an old account is exempt from
+  // providing a date, never from the validity of one it enters.
+  if (profile.birthDate !== undefined && profile.birthDate !== null && profile.birthDate !== '' && !isValidBirthDate(profile.birthDate, todayIso)) {
+    invalid.push('birthDate');
   }
   if (profile.countryCode !== undefined && !COUNTRY_CODES.includes(profile.countryCode)) {
     invalid.push('countryCode');

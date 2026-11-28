@@ -120,6 +120,7 @@ export function profileFromRow(r: Row): UserProfile {
     lastName: opt(r.last_name),
     gender: opt(r.gender),
     age: opt(r.age),
+    birthDate: opt(r.birth_date),
     countryCode: opt(r.country_code),
     maritalStatus: opt(r.marital_status),
     phone: opt(r.phone),
@@ -136,7 +137,7 @@ export function profileFromRow(r: Row): UserProfile {
 const PROFILE_COLUMNS: Record<string, string> = {
   displayName: 'display_name', email: 'email', photoURL: 'photo_url', persona: 'persona',
   onboardingComplete: 'onboarding_complete', preferences: 'preferences', firstName: 'first_name',
-  lastName: 'last_name', gender: 'gender', age: 'age', countryCode: 'country_code',
+  lastName: 'last_name', gender: 'gender', age: 'age', birthDate: 'birth_date', countryCode: 'country_code',
   maritalStatus: 'marital_status', phone: 'phone', profileVersion: 'profile_version',
   // Feature 025. `termsAcceptedAt` is deliberately ABSENT: the database trigger sets it, and a client
   // write of it alone is refused — so a patch naming it throws here, before it ever reaches the server.

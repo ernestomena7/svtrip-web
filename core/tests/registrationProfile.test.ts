@@ -24,7 +24,7 @@ const signedInAs = (id: string, email = 'new@traveler.test') => {
     ({ data: { session: { user: { id, email, user_metadata: {}, app_metadata: {}, identities: [] } } } }) as never;
 };
 
-const ANSWERS = { firstName: 'Ana', lastName: 'López', gender: 'female', age: 30, countryCode: 'SV', maritalStatus: 'single' } as const;
+const ANSWERS = { firstName: 'Ana', lastName: 'López', gender: 'female', birthDate: '1990-03-15', countryCode: 'SV', maritalStatus: 'single' } as const;
 
 beforeEach(() => {
   fake.reset();
@@ -39,7 +39,7 @@ describe('saveProfileFields right after sign-up — no profile row yet', () => {
 
     const row = fake.tables.profiles.find((r) => r.id === UID)!;
     expect(row).toBeDefined();
-    expect(row).toMatchObject({ first_name: 'Ana', last_name: 'López', gender: 'female', age: 30, country_code: 'SV', marital_status: 'single' });
+    expect(row).toMatchObject({ first_name: 'Ana', last_name: 'López', gender: 'female', birth_date: '1990-03-15', country_code: 'SV', marital_status: 'single' });
     // Stamped AND complete — so the profile gate has nothing left to ask.
     expect(row.profile_version).toBe(PROFILE_VERSION);
     expect(row.display_name).toBe('Ana López');

@@ -97,7 +97,8 @@ export async function recordTermsAcceptance(
 
 export async function saveProfileFields(
   uid: string,
-  fields: Partial<Pick<UserProfile, 'firstName' | 'lastName' | 'gender' | 'age' | 'countryCode' | 'maritalStatus'>>,
+  // Feature 026: the form sends `birthDate`; `age` stays accepted for a legacy caller but the form never sends it.
+  fields: Partial<Pick<UserProfile, 'firstName' | 'lastName' | 'gender' | 'age' | 'birthDate' | 'countryCode' | 'maritalStatus'>>,
 ): Promise<void> {
   let existing = await readProfile(uid);
   if (!existing) {

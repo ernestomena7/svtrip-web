@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { mapAuthError } from '@svtrip/core/auth/authErrors';
 import { signInWithEmail, signInWithGoogle } from '@svtrip/core/auth/authService';
+import { PasswordField } from '../components/PasswordField';
 import { Button, Field, TextInput } from '../components/ui';
 import { AuthShell } from './AuthShell';
 import { useReturnTo } from '../app/useReturnTo';
@@ -65,15 +66,13 @@ export function SignInScreen() {
             placeholder={t('auth.emailPlaceholder')}
           />
         </Field>
-        <Field label={t('auth.password')}>
-          <TextInput
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
+        <PasswordField
+          label={t('auth.password')}
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
         {error && (
           <p className="text-sm font-bold text-primary" role="alert">

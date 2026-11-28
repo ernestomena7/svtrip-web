@@ -14,6 +14,9 @@ export type AuthErrorCode =
   | 'invalid_credentials'
   | 'registration_failed'
   | 'weak_password'
+  | 'password_pwned'
+  | 'password_too_short'
+  | 'password_too_long'
   | 'invalid_email'
   | 'reset_link_expired'
   | 'reset_link_invalid'
@@ -27,6 +30,8 @@ export interface MappedAuthError {
   code: AuthErrorCode;
   /** i18n key the screen renders. Ships in both locales in the same change. */
   messageKey: string;
+  /** i18n interpolation values for the message (feature 026), when it names a number. */
+  params?: Record<string, number>;
 }
 
 /** Minimum password length. Also enforced by the project policy, so the rule
@@ -124,7 +129,91 @@ export function mapPasswordChangeError(err: unknown): MappedAuthError {
   }
 }
 
-/** Client-side password check so the traveler gets an immediate, localized message. */
+// ── Feature 026: the password rules are ONE list ─────────────────────────────────────────────────
+//
+// Every screen that creates or changes a password renders its rules from this array, and
+// `isPasswordLongEnough` is built on it, so what the form SHOWS and what it CHECKS cannot disagree
+// (FR-014). Adding a rule later is a one-place change. Today there is exactly one — 8 or more
+// characters — by the product owner's choice (spec Clarifications, Q2): no composition rules.
+
+export interface PasswordRule {
+  id: string;
+  test: (password: string) => boolean;
+  /** i18n key, in both locales. */
+  messageKey: string;
+  params: Record<string, number>;
+}
+
+export interface PasswordRuleState {
+  id: string;
+  met: boolean;
+  messageKey: string;
+  params: Record<string, number>;
+}
+
+export const PASSWORD_RULES: readonly PasswordRule[] = [
+  {
+    id: 'minLength',
+    test: (password) => password.length >= MIN_PASSWORD_LENGTH,
+    messageKey: 'auth.rules.minLength',
+    params: { count: MIN_PASSWORD_LENGTH },
+  },
+];
+
+/** Every rule with whether `password` meets it. Pure; the empty string is a valid input (all unmet). */
+export function passwordRuleStates(password: string): PasswordRuleState[] {
+  return PASSWORD_RULES.map((rule) => ({
+    id: rule.id,
+    met: rule.test(password),
+    messageKey: rule.messageKey,
+    params: rule.params,
+  }));
+}
+
+/** Client-side password check so the traveler gets an immediate, localized message. Built on the rule
+ *  list, so it is the rule the form shows (FR-014). */
 export function isPasswordLongEnough(password: string): boolean {
-  return password.length >= MIN_PASSWORD_LENGTH;
+  return PASSWORD_RULES.find((r) => r.id === 'minLength')!.test(password);
+}
+
+/**
+ * The longest password the account system accepts, in BYTES (bcrypt's limit — a long accented password is
+ * longer than it looks). MEASURED against the local Auth (feature 026, T030): 72 ASCII characters and 36
+ * two-byte characters (72 bytes) are accepted; 73 and 37 (74 bytes) are refused with 400
+ * `validation_failed` "Password cannot be longer than 72 characters" — whose text says "characters" but
+ * counts bytes. It is not a "shown rule" (nobody is told to stay under it up front); it is the reason a
+ * refusal NAMES instead of saying "weak".
+ */
+export const MAX_PASSWORD_BYTES = 72;
+
+export function isPasswordTooLong(password: string): boolean {
+  return new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES;
+}
+
+/**
+ * A refusal of a NEW password, with the reason the form did not predict (feature 026, G1).
+ *
+ * `supabase-js` raises an AuthWeakPasswordError whose `reasons` is a list (`length`, `characters`,
+ * `pwned`). Before this, every one of them collapsed into the generic "weak password". A breached
+ * password is the one the person can act on, so it wins when several are reported. Anything that is not a
+ * password refusal falls through to `mapAuthError`, unchanged — including the anti-enumeration collapse.
+ * The password itself never passes through here: nothing in this function can alter what was typed.
+ */
+export function mapPasswordRefusal(err: unknown): MappedAuthError {
+  const raw = (err as { code?: unknown })?.code;
+  // The measured shape of an over-long password (T030): 400 `validation_failed` whose text names the limit.
+  // Only reachable if a client bypassed `isPasswordTooLong`, but then the person still gets the real reason.
+  if (raw === 'validation_failed' && /longer than \d+/i.test(String((err as { message?: unknown })?.message ?? ''))) {
+    return { code: 'password_too_long', messageKey: 'auth.errors.passwordTooLong', params: { max: MAX_PASSWORD_BYTES } };
+  }
+  if (raw === 'weak_password' || raw === 'auth/weak-password' || raw === 'auth/password-does-not-meet-requirements') {
+    const reasons = (err as { reasons?: unknown })?.reasons;
+    if (Array.isArray(reasons)) {
+      if (reasons.includes('pwned')) return { code: 'password_pwned', messageKey: 'auth.errors.passwordPwned' };
+      if (reasons.includes('length')) {
+        return { code: 'password_too_short', messageKey: 'auth.errors.passwordTooShort', params: { count: MIN_PASSWORD_LENGTH } };
+      }
+    }
+  }
+  return mapAuthError(err);
 }

@@ -4,7 +4,15 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { mapAuthError, isPasswordLongEnough, MIN_PASSWORD_LENGTH } from '@svtrip/core/auth/authErrors';
+import {
+  MAX_PASSWORD_BYTES,
+  isPasswordLongEnough,
+  isPasswordTooLong,
+  mapAuthError,
+  mapPasswordRefusal,
+} from '@svtrip/core/auth/authErrors';
+import { PasswordField } from '../components/PasswordField';
+import { PasswordMatch, PasswordRules } from '../components/PasswordRules';
 import { registerWithEmail, signInWithGoogle } from '@svtrip/core/auth/authService';
 import { auth } from '@svtrip/core/supabase';
 import { saveProfileFields } from '@svtrip/core/auth/userProfile';
@@ -38,7 +46,8 @@ export function RegisterScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const passwordOk = isPasswordLongEnough(password);
+  // The button waits for the rule AND the match (feature 026): both are on screen while the person types.
+  const passwordOk = isPasswordLongEnough(password) && password === confirm;
 
   /**
    * Sign up with Google.
@@ -72,6 +81,11 @@ export function RegisterScreen() {
       setError(t('account.errors.passwordMismatch'));
       return;
     }
+    if (isPasswordTooLong(password)) {
+      // Named, never truncated or sent (026 FR-014).
+      setError(t('auth.errors.passwordTooLong', { max: MAX_PASSWORD_BYTES }));
+      return;
+    }
 
     // FR-006: refuse with the missing fields NAMED, before the account exists.
     // Creating it first and completing afterwards would leave a half-made
@@ -94,7 +108,8 @@ export function RegisterScreen() {
       if (uid) await saveProfileFields(uid, profileFields);
       navigate('/discover', { replace: true });
     } catch (err) {
-      setError(t(mapAuthError(err).messageKey));
+      const mapped = mapPasswordRefusal(err);
+      setError(t(mapped.messageKey, mapped.params));
     } finally {
       setBusy(false);
     }
@@ -137,27 +152,27 @@ export function RegisterScreen() {
             placeholder={t('auth.emailPlaceholder')}
           />
         </Field>
-        <Field label={t('auth.password')}>
-          <TextInput
-            type="password"
+        <div className="space-y-2">
+          <PasswordField
+            label={t('auth.password')}
             autoComplete="new-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            aria-describedby="register-password-rules"
           />
-        </Field>
-        <Field label={t('account.confirmPassword')}>
-          <TextInput
-            type="password"
+          <PasswordRules password={password} id="register-password-rules" />
+        </div>
+        <div className="space-y-2">
+          <PasswordField
+            label={t('account.confirmPassword')}
             autoComplete="new-password"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
           />
-        </Field>
-        <p className="text-xs text-muted">
-          {t('auth.passwordHint', { count: MIN_PASSWORD_LENGTH })}
-        </p>
+          <PasswordMatch password={password} confirm={confirm} />
+        </div>
 
         {/* The same form the profile screen and the completion step render, so
             six fields and their rules exist once rather than three times. */}

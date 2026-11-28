@@ -11,6 +11,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@svtrip/core/i18n';
+import { BIRTH, chooseBirthDate } from './birthHelpers';
 
 const saveProfileFields = vi.fn((_uid: string, _fields: Record<string, unknown>) =>
   Promise.resolve(),
@@ -38,19 +39,9 @@ beforeEach(() => {
 const input = (label: string) => screen.getByText(label).parentElement!.querySelector('input')!;
 const click = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
-/**
- * Type into a controlled React input.
- *
- * `fireEvent.change` rather than assigning `.value`: React keeps its own record
- * of the last value it rendered, so a direct assignment looks like no change and
- * the handler never runs. fireEvent goes through the native setter AND wraps the
- * update in `act`, so the re-render lands before the next line — and the same
- * applies to clicks, which is why every interaction here goes through fireEvent
- * rather than the raw DOM `.click()`.
- */
-function type(el: HTMLInputElement, value: string) {
-  fireEvent.change(el, { target: { value } });
-}
+// (The typed-age helper that lived here is gone: feature 026 replaced the age box with three selects, filled
+// through `chooseBirthDate` in ./birthHelpers — the same `fireEvent.change`, for the same reason: React keeps
+// its own record of the last rendered value, so assigning `.value` would look like no change.)
 
 describe('the completion step', () => {
   it('never offers a password field (FR-011)', () => {
@@ -101,7 +92,7 @@ describe('the completion step', () => {
     mockProfile = { displayName: 'Gustavo Carcamo' };
     render(<CompleteProfileScreen />);
 
-    type(input('Edad') as HTMLInputElement, '41');
+    chooseBirthDate(BIRTH.day, BIRTH.month, BIRTH.year);
     click(/^Masculino$/);
     click(/Guardar cambios/);
 
@@ -111,7 +102,7 @@ describe('the completion step', () => {
         firstName: 'Gustavo',
         lastName: 'Carcamo',
         gender: 'masculine',
-        age: 41,
+        birthDate: BIRTH.iso,
         countryCode: 'SV',
       }),
     );
@@ -121,7 +112,7 @@ describe('the completion step', () => {
     mockProfile = { displayName: 'Gustavo Carcamo' };
     render(<CompleteProfileScreen />);
 
-    type(input('Edad') as HTMLInputElement, '41');
+    chooseBirthDate(BIRTH.day, BIRTH.month, BIRTH.year);
     click(/^Femenino$/);
     click(/Guardar cambios/);
 

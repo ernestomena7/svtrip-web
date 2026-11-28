@@ -25,6 +25,17 @@
     "emailPlaceholder": "vos@ejemplo.com",
     "password": "Contraseña",
     "passwordHint": "Mínimo {{count}} caracteres",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "rules": {
+      "minLength": "{{count}} caracteres o más",
+      "met": "cumple",
+      "notMet": "no cumple"
+    },
+    "passwordMatch": {
+      "matches": "Las contraseñas coinciden.",
+      "differs": "Las contraseñas no coinciden."
+    },
     "or": "o",
     "signInWithEmail": "Entrar con correo",
     "backToSignIn": "Volver",
@@ -68,6 +79,9 @@
       "invalidCredentials": "Correo o contraseña incorrectos.",
       "registrationFailed": "No pudimos crear la cuenta con ese correo. Si ya tenés una cuenta, iniciá sesión.",
       "weakPassword": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordTooShort": "La contraseña debe tener {{count}} caracteres o más.",
+      "passwordTooLong": "La contraseña es demasiado larga (máximo {{max}} caracteres).",
+      "passwordPwned": "Esa contraseña apareció en filtraciones conocidas. Elegí otra.",
       "invalidEmail": "Ese correo no parece válido.",
       "resetLinkExpired": "El enlace venció. Pedí uno nuevo.",
       "resetLinkInvalid": "El enlace no es válido o ya se usó. Pedí uno nuevo.",
@@ -812,7 +826,13 @@
     "firstName": "Nombre",
     "lastName": "Apellido",
     "gender": "Género",
-    "age": "Edad",
+    "birthDate": {
+      "legend": "Fecha de nacimiento",
+      "day": "Día",
+      "month": "Mes",
+      "year": "Año",
+      "legacyAge": "Tu edad actual es {{age}}. Agregá tu fecha de nacimiento."
+    },
     "country": "País de residencia",
     "maritalStatus": "Estado civil",
     "genderOption": {
@@ -839,8 +859,9 @@
     "errors": {
       "required": "Completá este campo.",
       "passwordMismatch": "Las contraseñas no coinciden.",
-      "ageRange": "Ingresá una edad entre {{min}} y {{max}}.",
-      "ageDigits": "La edad solo acepta números."
+      "birthDateIncomplete": "Elegí el día, el mes y el año.",
+      "birthDateInvalid": "Elegí una fecha de nacimiento válida.",
+      "birthDateUnder": "Tenés que tener {{min}} años o más."
     }
   },
   "pricing": {

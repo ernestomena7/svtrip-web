@@ -21,7 +21,7 @@ export const privacyEs: LegalDocument = {
   id: 'privacy',
   language: 'es',
   title: 'Política de privacidad',
-  updatedAt: '2026-11-25',
+  updatedAt: '2026-11-28',
   sections: [
     {
       id: 'data-collected',
@@ -30,7 +30,7 @@ export const privacyEs: LegalDocument = {
         'docs/privacy-data-inventory.md, secciones 1 y 2; shared/src/types.ts (UserProfile, Trip, BusinessClaim); firestore.rules (24 colecciones, verificadas por shared/tests/legal.test.ts).',
       body: [
         'SVTrip guarda la información que vos nos das y la que se genera cuando usás la aplicación. Esta sección enumera cada tipo.',
-        'De tu cuenta: tu correo electrónico, tu nombre y apellido, tu edad (no tu fecha de nacimiento), tu género, tu país de residencia y, si querés, tu estado civil. Si entrás con Google, también la foto de tu perfil. Si hacés una reserva y dejás un teléfono, lo guardamos en tu perfil para la próxima vez.',
+        'De tu cuenta: tu correo electrónico, tu nombre y apellido, tu fecha de nacimiento (de ella calculamos tu edad), tu género, tu país de residencia y, si querés, tu estado civil. Si entrás con Google, también la foto de tu perfil. Si hacés una reserva y dejás un teléfono, lo guardamos en tu perfil para la próxima vez.',
         'De lo que hacés: los lugares que guardás como favoritos; los Trips que armás, con sus fechas y los lugares que pensás visitar; tus preferencias de moods; y un registro de qué lugares te mostró el guía, que sirve para que no te repita lo mismo.',
         'Si tenés un negocio: los datos de tu negocio y de tu suscripción (el plan, sus fechas y si el pago está al día), y las solicitudes que hacés para administrar un negocio, que incluyen tu nombre y un mensaje opcional que escribas.',
         'Cuando registrás un negocio desde la página para comercios, además guardamos: la dirección y el municipio, el sitio web y las redes sociales si los agregás, los moods y el tipo de negocio, la fecha y hora de la inscripción, si recibiste el período gratis y cuándo termina, el idioma que usaste, el enlace por el que llegaste (por ejemplo, el de un correo de invitación), y qué versión de los términos y de esta política aceptaste y cuándo. Te enviamos un correo de bienvenida y guardamos cuándo se envió.',

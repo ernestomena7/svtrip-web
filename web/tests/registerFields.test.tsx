@@ -9,6 +9,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@svtrip/core/i18n';
+import { BIRTH, chooseBirthDate } from './birthHelpers';
 
 const render = (ui: React.ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -50,7 +51,7 @@ function fillValid() {
   type(field('Confirmar contraseña'), 'unaClaveLarga1');
   type(field('Nombre'), 'Gustavo');
   type(field('Apellido'), 'Carcamo');
-  type(field('Edad'), '41');
+  chooseBirthDate(BIRTH.day, BIRTH.month, BIRTH.year);
   click(/^Masculino$/);
 }
 
@@ -72,7 +73,7 @@ describe('registering with an email address', () => {
         firstName: 'Gustavo',
         lastName: 'Carcamo',
         gender: 'masculine',
-        age: 41,
+        birthDate: BIRTH.iso,
         countryCode: 'SV',
       }),
       ),
@@ -100,10 +101,27 @@ describe('registering with an email address', () => {
     expect(screen.getByText(/no coinciden/i)).toBeDefined();
   });
 
-  it('refuses letters in the age field outright (FR-003)', () => {
-    const age = field('Edad');
-    type(age, 'cuarenta');
-    expect(age.value).toBe('');
+  it('asks for a date of birth, not an age (feature 026)', () => {
+    expect(screen.queryByText('Edad')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Fecha de nacimiento' })).toBeDefined();
+  });
+
+  it('creates NOTHING for a person who turns 13 tomorrow, and the one who turns 13 today is accepted (feature 026)', () => {
+    // The person's own day is fixed, so the boundary is a test, not a coincidence of the calendar.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 28));
+    try {
+      fillValid();
+      chooseBirthDate('29', '11', '2013'); // 13 tomorrow
+      click(/Crear cuenta/);
+      expect(registerWithEmail).not.toHaveBeenCalled();
+      expect(screen.getByText('Tenés que tener 13 años o más.')).toBeDefined();
+      chooseBirthDate('28', '11', '2013'); // 13 today
+      click(/Crear cuenta/);
+      expect(registerWithEmail).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('offers El Salvador already selected (FR-004)', () => {

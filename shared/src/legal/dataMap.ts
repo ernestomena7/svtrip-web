@@ -35,7 +35,7 @@ export interface DataMapEntry {
 export const DATA_MAP: Record<string, DataMapEntry> = {
   profiles: {
     section: 'data-collected',
-    holds: 'Account: email, name, age, gender, country, optional marital status, phone, preferences.',
+    holds: 'Account: email, name, date of birth (age is computed from it), gender, country, optional marital status, phone, preferences.',
   },
   favorites: { section: 'data-collected', holds: 'Every place a traveler saved.' },
   conversations: {

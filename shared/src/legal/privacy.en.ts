@@ -17,14 +17,14 @@ export const privacyEn: LegalDocument = {
   id: 'privacy',
   language: 'en',
   title: 'Privacy policy',
-  updatedAt: '2026-11-25',
+  updatedAt: '2026-11-28',
   sections: [
     {
       id: 'data-collected',
       heading: 'What data we keep',
       body: [
         'SVTrip keeps the information you give us and what is generated when you use the app. This section lists each kind.',
-        'From your account: your email address, your first and last name, your age (not your date of birth), your gender, your country of residence and, if you choose, your marital status. If you sign in with Google, also your profile picture. If you make a reservation and leave a phone number, we save it on your profile for next time.',
+        'From your account: your email address, your first and last name, your date of birth (we calculate your age from it), your gender, your country of residence and, if you choose, your marital status. If you sign in with Google, also your profile picture. If you make a reservation and leave a phone number, we save it on your profile for next time.',
         'From what you do: the places you save as favorites; the Trips you build, with their dates and the places you plan to visit; your mood preferences; and a record of which places the guide has shown you, which exists so it does not repeat itself.',
         'If you run a business: your business and subscription details (the plan, its dates and whether payment is up to date), and the requests you make to manage a business, which include your name and an optional message you write.',
         'When you register a business from the businesses page, we also keep: the address and municipality, the website and social links if you add them, the moods and type of business, the date and time of registration, whether you received the free period and when it ends, the language you used, the link you came from (for example, the one in an invitation email), and which version of the terms and of this policy you accepted and when. We send you a welcome email and keep when it was sent.',

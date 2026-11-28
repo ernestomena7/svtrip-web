@@ -21,12 +21,20 @@ import {
   type ProfileFieldError,
   type RequiredProfileField,
 } from '@svtrip/shared';
-import { mapAuthError, isPasswordLongEnough, MIN_PASSWORD_LENGTH } from '@svtrip/core/auth/authErrors';
+import {
+  MAX_PASSWORD_BYTES,
+  isPasswordLongEnough,
+  isPasswordTooLong,
+  mapAuthError,
+  mapPasswordRefusal,
+} from '@svtrip/core/auth/authErrors';
 import { registerWithEmail, signInWithGoogle } from '@svtrip/core/auth/authService';
 import { auth } from '@svtrip/core/supabase';
 import { recordTermsAcceptance, saveProfileFields, updatePreferences } from '@svtrip/core/auth/userProfile';
 import { useUiStore } from '@svtrip/core/uiStore';
 import { ProfileFieldsForm, fromProfile, toProfileFields, type ProfileFieldValues } from '../account/ProfileFieldsForm';
+import { PasswordField } from '../components/PasswordField';
+import { PasswordMatch, PasswordRules } from '../components/PasswordRules';
 import { Button, Field, TextInput } from '../components/ui';
 import { rememberSignupContext, type SignupContext } from './signupContext';
 import { TermsCheckbox } from './TermsCheckbox';
@@ -60,7 +68,9 @@ export function Step1Account({
   const [offerSignIn, setOfferSignIn] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const passwordOk = mode === 'complete' || isPasswordLongEnough(password);
+  // The button waits for BOTH the rule and the match (feature 026): the rules and the match line are on
+  // screen while the person types, so a submit refused for either is impossible from the form's own checks.
+  const passwordOk = mode === 'complete' || (isPasswordLongEnough(password) && password === confirm);
   const signInHref = `/sign-in?next=${encodeURIComponent(ctx.lang === 'en' ? '/en/business/register' : '/negocios/registro')}`;
 
   async function onGoogle() {
@@ -82,6 +92,11 @@ export function Step1Account({
     if (!accepted || !passwordOk) return;
     if (mode === 'new' && password !== confirm) {
       setError(t('account.errors.passwordMismatch'));
+      return;
+    }
+    if (mode === 'new' && isPasswordTooLong(password)) {
+      // Named, never truncated or sent (026 FR-014): the person is told the limit instead of getting "weak".
+      setError(t('auth.errors.passwordTooLong', { max: MAX_PASSWORD_BYTES }));
       return;
     }
     const profileFields = toProfileFields(fields);
@@ -113,8 +128,8 @@ export function Step1Account({
       setPersona('provider');
       onDone();
     } catch (err) {
-      const mapped = mapAuthError(err);
-      setError(t(mapped.messageKey));
+      const mapped = mapPasswordRefusal(err);
+      setError(t(mapped.messageKey, mapped.params));
       // FR-013, without enumeration (feature 003): the same generic message a failed sign-up always
       // shows, plus the way in for someone who already has an account. Never "this email exists".
       if (mapped.code === 'registration_failed') setOfferSignIn(true);
@@ -144,13 +159,14 @@ export function Step1Account({
             <Field label={t('auth.email')}>
               <TextInput type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} />
             </Field>
-            <Field label={t('auth.password')}>
-              <TextInput type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </Field>
-            <Field label={t('account.confirmPassword')}>
-              <TextInput type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            </Field>
-            <p className="text-sm text-muted">{t('auth.passwordHint', { count: MIN_PASSWORD_LENGTH })}</p>
+            <div className="space-y-2">
+              <PasswordField label={t('auth.password')} autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="step1-password-rules" />
+              <PasswordRules password={password} id="step1-password-rules" />
+            </div>
+            <div className="space-y-2">
+              <PasswordField label={t('account.confirmPassword')} autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <PasswordMatch password={password} confirm={confirm} />
+            </div>
           </>
         )}
 

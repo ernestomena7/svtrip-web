@@ -12,18 +12,23 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Gender, MaritalStatus, ProfileFieldError, RequiredProfileField } from '@svtrip/shared';
-import { GENDERS, MARITAL_STATUSES, MAX_AGE, MIN_AGE, parseAge } from '@svtrip/shared';
+import type { BirthParts } from '@svtrip/shared';
+import { EMPTY_BIRTH_PARTS, GENDERS, MARITAL_STATUSES, isoToBirthParts, partsToIso } from '@svtrip/shared';
 import { useUiStore } from '@svtrip/core/uiStore';
 import { countryOptions } from '@svtrip/core/countries';
 import { Field, Select, TextInput, cx } from '../components/ui';
+import { BirthDateField } from './BirthDateField';
 
 export interface ProfileFieldValues {
   firstName: string;
   lastName: string;
   gender: Gender | '';
-  /** Kept as the raw string the traveler typed, so "abc" can be rejected rather
-   *  than silently becoming NaN on its way to a number. */
-  age: string;
+  /** The date of birth as the three choices (feature 026), `''` = not chosen yet, so a half-chosen date can
+   *  be represented and flagged rather than silently dropped. */
+  birth: BirthParts;
+  /** The stored age of an account that predates the date. Read-only: shown as the reason to add a date,
+   *  never edited, and sent back unchanged only while no date has been chosen. */
+  legacyAge?: number;
   countryCode: string;
   maritalStatus: MaritalStatus | '';
 }
@@ -100,26 +105,6 @@ export function ProfileFieldsForm({
         </div>
       </div>
 
-      <Field label={t('account.age')}>
-        <TextInput
-          value={values.age}
-          // `inputMode` gets the numeric keypad on a phone; the filter is what
-          // actually enforces digits-only (FR-003), since inputMode is a hint a
-          // hardware keyboard ignores entirely.
-          inputMode="numeric"
-          onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === '' || /^\d+$/.test(raw)) set('age', raw);
-          }}
-          className={cx(flagged('age') && errorRing)}
-        />
-        {invalid.includes('age') && (
-          <span className="mt-1 block text-xs text-primary">
-            {t('account.errors.ageRange', { min: MIN_AGE, max: MAX_AGE })}
-          </span>
-        )}
-      </Field>
-
       <Field label={t('account.country')}>
         <Select
           value={values.countryCode}
@@ -133,6 +118,18 @@ export function ProfileFieldsForm({
           ))}
         </Select>
       </Field>
+
+      {/* Full width: three selects need the room a half-width cell does not have. An account that has only an
+          age (one that predates the date) sees it here and is never required to add a date. */}
+      <div className="md:col-span-2">
+        <BirthDateField
+          value={values.birth}
+          onChange={(birth) => set('birth', birth)}
+          language={language}
+          legacyAge={values.legacyAge}
+          submitted={flagged('birthDate')}
+        />
+      </div>
 
       {/* Optional (FR-005), and it says so — otherwise an empty field next to
           five required ones reads as something the traveler forgot. Selecting an
@@ -166,13 +163,30 @@ export function ProfileFieldsForm({
   );
 }
 
+/**
+ * The date as the shared validators should see it.
+ *
+ * Nothing chosen -> nothing (absence is layer one's question). Anything chosen -> a `YYYY-MM-DD` built from
+ * what WAS chosen, even when it is half-chosen or impossible ("1990-00-00"): the validator then refuses it as
+ * a date, and the form flags it — one rule, instead of a second one here. An account that has only an age
+ * sends it back unchanged until a date is chosen (so the completeness check still sees it), and never once
+ * there is one: the DATE wins, and the database keeps `age` derived.
+ */
+function birthFields(values: ProfileFieldValues): { birthDate?: string; age?: number } {
+  const { day, month, year } = values.birth;
+  if (day !== '' || month !== '' || year !== '') {
+    return { birthDate: partsToIso(Number(year) || 0, Number(month) || 0, Number(day) || 0) };
+  }
+  return values.legacyAge !== undefined ? { age: values.legacyAge } : {};
+}
+
 /** What the form holds, ready for the shared validators and the writer. */
 export function toProfileFields(values: ProfileFieldValues) {
   return {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
     ...(values.gender ? { gender: values.gender } : {}),
-    ...(values.age ? { age: parseAge(values.age) } : {}),
+    ...birthFields(values),
     ...(values.countryCode ? { countryCode: values.countryCode } : {}),
     ...(values.maritalStatus ? { maritalStatus: values.maritalStatus } : {}),
   };
@@ -184,6 +198,7 @@ export function fromProfile(profile: {
   lastName?: string;
   gender?: Gender;
   age?: number;
+  birthDate?: string;
   countryCode?: string;
   maritalStatus?: MaritalStatus;
 } | null | undefined,
@@ -193,7 +208,9 @@ export function fromProfile(profile: {
     firstName: profile?.firstName ?? '',
     lastName: profile?.lastName ?? '',
     gender: profile?.gender ?? '',
-    age: profile?.age !== undefined ? String(profile.age) : '',
+    birth: isoToBirthParts(profile?.birthDate) ?? { ...EMPTY_BIRTH_PARTS },
+    // An age is offered only while there is no date: with one, the date is the truth.
+    legacyAge: profile?.birthDate ? undefined : profile?.age,
     countryCode: profile?.countryCode ?? fallbackCountry,
     maritalStatus: profile?.maritalStatus ?? '',
   };

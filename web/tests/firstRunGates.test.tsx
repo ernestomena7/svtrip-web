@@ -138,6 +138,33 @@ describe('the order of the two gates', () => {
   });
 });
 
+describe('feature 026 — the profile gate asks for "a date of birth OR an age" (SC-002, by consequence)', () => {
+  it('an account with an AGE and NO date of birth is NOT sent to the completion screen', async () => {
+    // The failure feature 020 recorded for `phone`: a rule that required the date would eject every account
+    // created between 011 and 026 into the completion step on its next render. The shape that matters is
+    // the CONSEQUENCE — where does this account land — not that some function returns the right list.
+    authState.profile = { ...settled, onboardingComplete: true } as UserProfile; // `settled` carries age 34, no birthDate
+    expect((authState.profile as { birthDate?: string }).birthDate).toBeUndefined();
+    renderAt('/discover');
+    expect(await screen.findByText('DISCOVER')).toBeTruthy();
+    expect(screen.queryByText('COMPLETE_PROFILE')).toBeNull();
+  });
+
+  it('an account with a date of birth and no age is complete too', async () => {
+    const { age: _age, ...noAge } = settled as unknown as Record<string, unknown>;
+    authState.profile = { ...noAge, birthDate: '1990-03-15', onboardingComplete: true } as unknown as UserProfile;
+    renderAt('/discover');
+    expect(await screen.findByText('DISCOVER')).toBeTruthy();
+  });
+
+  it('a stamped account with NEITHER a date nor an age is still asked', async () => {
+    const { age: _age, ...noAge } = settled as unknown as Record<string, unknown>;
+    authState.profile = { ...noAge, onboardingComplete: true } as unknown as UserProfile;
+    renderAt('/discover');
+    expect(await screen.findByText('COMPLETE_PROFILE')).toBeTruthy();
+  });
+});
+
 describe('what the mood gate must NOT do', () => {
   it('stops an account that predates feature 011 but has already chosen moods', async () => {
     // Deliberately NOT grandfathered by `profileVersion`, unlike the profile

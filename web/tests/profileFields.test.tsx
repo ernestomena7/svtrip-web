@@ -12,6 +12,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@svtrip/core/i18n';
+import { BIRTH, chooseBirthDate } from './birthHelpers';
 
 const render = (ui: React.ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -120,17 +121,30 @@ describe('an account that predates the feature', () => {
     // provided now.
     render(<ProfileScreen />);
 
-    type(field('Edad'), '200');
+    // Feature 026: the value being provided is now a DATE. A half-chosen one is not a date.
+    type(field('Nombre'), 'Neto');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Año' }), { target: { value: '1990' } });
     click(/Guardar cambios/);
 
     expect(saveProfileFields).not.toHaveBeenCalled();
+    expect(screen.getByText('Elegí el día, el mes y el año.')).toBeDefined();
   });
 
-  it('cannot type letters into age at all (FR-003)', () => {
+  it('has no age box any more — it asks for a date of birth (feature 026)', () => {
     render(<ProfileScreen />);
-    const age = field('Edad');
-    type(age, 'treinta');
-    expect(age.value).toBe('');
+    expect(screen.queryByText('Edad')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Fecha de nacimiento' })).toBeDefined();
+  });
+
+  it('saves a complete date, and sends no age with it', () => {
+    render(<ProfileScreen />);
+    type(field('Nombre'), 'Neto');
+    type(field('Apellido'), 'Mena');
+    chooseBirthDate(BIRTH.day, BIRTH.month, BIRTH.year);
+    click(/^Masculino$/);
+    click(/Guardar cambios/);
+    expect(saveProfileFields).toHaveBeenCalledWith('traveler-1', expect.objectContaining({ birthDate: BIRTH.iso }));
+    expect(saveProfileFields.mock.calls[0]![1]).not.toHaveProperty('age');
   });
 });
 
@@ -144,11 +158,29 @@ describe('a completed account', () => {
     expect(screen.queryByText(/faltan algunos datos/i)).toBeNull();
   });
 
-  it('shows its stored values', () => {
+  it('shows its stored values — an age-only account sees its age as the reason to add a date', () => {
     render(<ProfileScreen />);
     expect(field('Nombre').value).toBe('Neto');
     expect(field('Apellido').value).toBe('Mena');
-    expect(field('Edad').value).toBe('34');
+    expect(screen.getByText('Tu edad actual es 34. Agregá tu fecha de nacimiento.')).toBeDefined();
+  });
+
+  it('an account WITH a date shows it in the three selects, and no age line', () => {
+    mockProfile = { ...mockProfile, ...complete, birthDate: '1990-03-15' };
+    render(<ProfileScreen />);
+    expect((screen.getByRole('combobox', { name: 'Día' }) as HTMLSelectElement).value).toBe('15');
+    expect((screen.getByRole('combobox', { name: 'Mes' }) as HTMLSelectElement).value).toBe('3');
+    expect((screen.getByRole('combobox', { name: 'Año' }) as HTMLSelectElement).value).toBe('1990');
+    expect(screen.queryByText(/Tu edad actual es/)).toBeNull();
+  });
+
+  it('saving an age-only account WITHOUT adding a date is allowed and not gated (SC-002)', () => {
+    render(<ProfileScreen />);
+    type(field('Nombre'), 'Neto Dos');
+    click(/Guardar cambios/);
+    expect(saveProfileFields).toHaveBeenCalled();
+    expect(saveProfileFields.mock.calls[0]![1]).toMatchObject({ age: 34 }); // unchanged, so the completeness check still sees it
+    expect(saveProfileFields.mock.calls[0]![1]).not.toHaveProperty('birthDate');
   });
 
   it('renders the email but offers no way to edit it (FR-014)', () => {

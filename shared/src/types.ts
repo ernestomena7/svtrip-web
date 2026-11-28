@@ -58,12 +58,19 @@ export interface UserProfile {
   lastName?: string;
   gender?: 'masculine' | 'feminine';
   /**
-   * Whole number, 13-120. A stored age goes stale — someone who is 30 today is
-   * still 30 next year unless they return and edit it. A date of birth would
-   * stay accurate on its own; storing the age was the product owner's explicit
-   * choice, recorded here so the tradeoff stays visible.
+   * LEGACY (feature 026). Whole number, 13-120. A stored age goes stale — someone who is 30 today is still
+   * 30 next year unless they return and edit it; feature 011 shipped it anyway, on the product owner's
+   * explicit choice. 026 replaced the age box with a date of birth: while a date exists the DATABASE keeps
+   * this column derived from it (so an older installed app, which still reads `age` for its completeness
+   * gate, keeps working), and new code reads the age from the date (`ageOf`) and ignores this.
+   * Written by the form only for an account that has no date.
    */
   age?: number;
+  /**
+   * Date of birth, `YYYY-MM-DD` — a calendar day, no time, no zone (feature 026). The age is COMPUTED from
+   * it on the day it is read, so it never goes stale. Visible only to its owner.
+   */
+  birthDate?: string;
   /** ISO 3166-1 alpha-2. The CODE, never the localized name (feature 011). */
   countryCode?: string;
   maritalStatus?: 'single' | 'married';
