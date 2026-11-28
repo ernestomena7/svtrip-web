@@ -33,6 +33,15 @@ describe('the merchant page, as shipped', () => {
     expect(built('en/business/index.html')).toBe(built('en/business.html'));
   });
 
+  it('draws an icon on every benefit card, in both languages', () => {
+    for (const file of ['negocios.html', 'en/business.html']) {
+      const html = built(file);
+      expect(html.match(/data-testid="business-benefit"/g)?.length, file).toBe(6);
+      // the icon tile is the first thing inside each card, and it carries an inline SVG
+      expect(html.match(/data-testid="business-benefit-icon"[^>]*><svg/g)?.length, file).toBe(6);
+    }
+  });
+
   it('says "Estamos afiliando comercios" and links the CTA to the web app form with the language', () => {
     const es = built('negocios.html');
     expect(es).toContain('Estamos afiliando comercios');

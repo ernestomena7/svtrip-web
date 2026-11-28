@@ -13,9 +13,18 @@ import { ButtonLink } from '../components/Button';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { API_BASE_URL, APP_URL, BUSINESS_CONTACT_EMAIL } from '../config';
 import { OfferSections } from './OfferSections';
+import { Icon } from '../components/Icon';
 
 const WORDMARK = '/svtrip-wordmark.png';
-const BENEFITS = ['reach', 'control', 'promotions', 'metrics', 'contact', 'directions'] as const;
+// Each benefit gets an icon from the design system's line set, so the section reads at a glance.
+const BENEFITS = [
+  { key: 'reach', icon: 'users' },
+  { key: 'control', icon: 'pencil' },
+  { key: 'promotions', icon: 'ticket' },
+  { key: 'metrics', icon: 'eye' },
+  { key: 'contact', icon: 'message-circle' },
+  { key: 'directions', icon: 'map-pin' },
+] as const;
 
 /** The form's address in the web app, for a language and an origin (contracts/pages.md). */
 export function signupUrl(lang: 'es' | 'en', origin: string | null): string {
@@ -104,10 +113,18 @@ export function BusinessPage() {
         <section className="mx-auto max-w-5xl px-5 pt-14 md:px-10 md:pt-20">
           <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-text md:text-3xl">{t('landing.business.benefits.title')}</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
-            {BENEFITS.map((key) => (
-              <li key={key} className="rounded-lg bg-surface p-5 shadow-md" data-testid="business-benefit">
-                <p className="font-display font-extrabold text-text">{t(`landing.business.benefits.${key}.title`)}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{t(`landing.business.benefits.${key}.body`)}</p>
+            {BENEFITS.map(({ key, icon }) => (
+              <li key={key} className="flex items-start gap-4 rounded-lg bg-surface p-5 shadow-md" data-testid="business-benefit">
+                <span
+                  className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-sunset text-white shadow-sm"
+                  data-testid="business-benefit-icon"
+                >
+                  <Icon name={icon} size={24} />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-extrabold leading-snug text-text">{t(`landing.business.benefits.${key}.title`)}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{t(`landing.business.benefits.${key}.body`)}</p>
+                </div>
               </li>
             ))}
           </ul>
